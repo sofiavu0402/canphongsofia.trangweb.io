@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Căn phòng bí mật</title>
+
+<style>
+
+*{
+margin:0;
+padding:0;
+box-sizing:border-box;
+font-family:Arial,sans-serif;
+}
+
+body{
+background:#ffdce9;
+display:flex;
+justify-content:center;
+align-items:center;
+height:100vh;
+overflow:hidden;
+}
+
+#game{
+width:900px;
+height:520px;
+position:relative;
+overflow:hidden;
+border-radius:24px;
+box-shadow:0 15px 40px rgba(0,0,0,.25);
+}
+
+/*================== PHÒNG ==================*/
+
+#room{
+position:absolute;
+inset:0;
+background:#f7e7d4;
+transition:.5s;
+overflow:hidden;
+}
+
+#room.dark{
+background:#202020;
+}
+
+/* Trần */
+
+#ceiling{
+position:absolute;
+top:0;
+left:0;
+width:100%;
+height:60px;
+background:#efdeca;
+}
+
+/* Sàn */
+
+#floor{
+position:absolute;
+left:0;
+bottom:0;
+width:100%;
+height:120px;
+background:#ca9865;
+}
+
+/*================== ĐÈN ==================*/
+
+#lamp{
+position:absolute;
+left:50%;
+top:0;
+transform:translateX(-50%);
+display:flex;
+flex-direction:column;
+align-items:center;
+z-index:5;
+}
+
+#wire{
+width:4px;
+height:42px;
+background:#555;
+}
+
+#cap{
+width:18px;
+height:8px;
+background:#8b8b8b;
+border-radius:5px 5px 0 0;
+}
+
+#bulb{
+width:42px;
+height:42px;
+background:#ffe45a;
+border-radius:50%;
+position:relative;
+box-shadow:0 0 35px #fff178;
+transition:.4s;
+}
+
+#bulb::before{
+content:"";
+position:absolute;
+left:50%;
+top:8px;
+transform:translateX(-50%);
+width:18px;
+height:7px;
+border-radius:50%;
+background:rgba(255,255,255,.45);
+}
+
+#bulb::after{
+content:"";
+position:absolute;
+left:50%;
+bottom:-8px;
+transform:translateX(-50%);
+width:16px;
+height:8px;
+background:#999;
+border-radius:0 0 4px 4px;
+}
+
+/* Hiệu ứng chớp tắt khi tắt đèn */
+.flicker-out {
+animation: lampFlickerOut 0.4s ease-out forwards;
+}
+
+@keyframes lampFlickerOut {
+0% { background: #ffe45a; box-shadow: 0 0 35px #fff178; }
+20% { background: #666; box-shadow: none; }
+40% { background: #ffe45a; box-shadow: 0 0 35px #fff178; }
+60% { background: #666; box-shadow: none; }
+70% { background: #ffe45a; box-shadow: 0 0 35px #fff178; }
+100% { background: #666; box-shadow: none; }
+}
+
+#room.dark #bulb {
+background:#666;
+box-shadow:none;
+}
+
+#light{
+position:absolute;
+left:50%;
+top:70px;
+transform:translateX(-50%);
+width:330px;
+height:260px;
+border-radius:50%;
+background:radial-gradient(circle,#fff9b5 0%,rgba(255,255,170,.35) 55%,transparent 100%);
+transition:.4s;
+pointer-events:none;
+}
+
+/* Hiệu ứng chớp tắt của quầng sáng */
+.light-flicker-out {
+animation: lightFlickerOut 0.4s ease-out forwards;
+}
+
+@keyframes lightFlickerOut {
+0% { opacity: 1; }
+20% { opacity: 0; }
+40% { opacity: 1; }
+60% { opacity: 0; }
+70% { opacity: 1; }
+100% { opacity: 0; }
+}
+
+#room.dark #light{
+opacity:0;
+}
+
+/*================== CỬA ==================*/
+
+#door{
+position:absolute;
+left:50%;
+bottom:120px;
+transform:translateX(-50%);
+width:150px;
+height:220px;
+background:#8d5b2f;
+border-radius:12px 12px 0 0;
+cursor:pointer;
+}
+
+#door::after{
+content:"";
+position:absolute;
+right:18px;
+top:108px;
+width:10px;
+height:10px;
+border-radius:50%;
+background:gold;
+}
+
+/*================== CÔNG TẮC ==================*/
+
+#switch{
+position:absolute;
+left:62%;
+bottom:225px;
+width:18px;
+height:28px;
+background:white;
+border:2px solid #aaa;
+border-radius:5px;
+cursor:pointer;
+}
+
+#switch::after{
+content:"";
+position:absolute;
+left:5px;
+top:3px;
+width:5px;
+height:10px;
+background:#666;
+border-radius:3px;
+transition:.25s;
+}
+
+#room.dark #switch::after{
+top:14px;
+}
+
+/*================== GƯƠNG ==================*/
+
+#mirror{
+position:absolute;
+left:55px;
+bottom:145px;
+width:95px;
+height:150px;
+background:linear-gradient(#eaf8ff,#cfe8f7);
+border:6px solid #c28b52;
+border-radius:15px;
+overflow:hidden;
+}
+
+/* Ma trong gương - Bóng đen mờ nhòe */
+#ghost{
+position:absolute;
+left:50%;
+bottom:10px;
+transform:translateX(-50%);
+opacity:0;
+transition:opacity 1.5s ease-in-out; /* Xuất hiện từ từ */
+filter:blur(6px); /* Làm viền mờ nhòe */
+pointer-events:none;
+}
+
+#ghost.show{
+opacity:0.65; /* Ma mờ ảo, không quá đậm đặc */
+}
+
+.ghostHead{
+width:38px;
+height:38px;
+background:#000;
+border-radius:50%;
+margin:auto;
+}
+
+.ghostBody{
+width:54px;
+height:70px;
+background:#000;
+border-radius:24px 24px 10px 10px;
+margin:auto;
+margin-top:-5px;
+}
+
+/*================== NGOÀI TRỜI ==================*/
+
+#outside{
+position:absolute;
+inset:0;
+display:none;
+overflow:hidden;
+transition:.5s;
+background:linear-gradient(#8fdcff,#eefcff);
+}
+
+/* Ban đêm */
+
+#outside.night{
+background:linear-gradient(#0d1635,#24345f);
+}
+
+/* Mặt trời */
+
+#sun{
+position:absolute;
+right:90px;
+top:45px;
+font-size:70px;
+transition:.5s;
+}
+
+/* Mặt trăng */
+
+#moon{
+position:absolute;
+right:90px;
+top:45px;
+font-size:62px;
+display:none;
+transition:.5s;
+}
+
+#outside.night #sun{
+display:none;
+}
+
+#outside.night #moon{
+display:block;
+}
+
+/* Mây */
+
+.cloud{
+position:absolute;
+font-size:24px;
+animation:cloudMove linear infinite;
+}
+
+.c1{
+top:55px;
+animation-duration:18s;
+}
+
+.c2{
+top:125px;
+animation-duration:24s;
+animation-delay:-7s;
+}
+
+.c3{
+top:195px;
+animation-duration:30s;
+animation-delay:-14s;
+}
+
+@keyframes cloudMove{
+from{
+left:-70px;
+}
+to{
+left:950px;
+}
+}
+
+/* Cây */
+
+.tree{
+position:absolute;
+bottom:130px;
+font-size:80px;
+}
+
+.t1{
+left:160px;
+}
+
+.t2{
+right:160px;
+}
+
+/* Cỏ */
+
+.ground{
+position:absolute;
+left:0;
+bottom:0;
+width:100%;
+height:130px;
+background:#67c967;
+}
+
+/* Nút quay lại */
+
+.back{
+position:absolute;
+left:18px;
+top:18px;
+padding:8px 18px;
+border:none;
+border-radius:20px;
+background:white;
+cursor:pointer;
+font-size:14px;
+}
+
+</style>
+
+</head>
+
+<body>
+
+<div id="game">
+
+<!-- PHÒNG -->
+
+<div id="room">
+
+<div id="ceiling"></div>
+
+<div id="lamp">
+<div id="wire"></div>
+<div id="cap"></div>
+<div id="bulb"></div>
+</div>
+
+<div id="light"></div>
+
+<div id="mirror">
+<div id="ghost">
+<div class="ghostHead"></div>
+<div class="ghostBody"></div>
+</div>
+</div>
+
+<div id="door"></div>
+
+<div id="switch"></div>
+
+<div id="floor"></div>
+
+</div>
+
+<!-- NGOÀI TRỜI -->
+
+<div id="outside">
+
+<div id="sun">☀️</div>
+<div id="moon">🌙</div>
+
+<div class="cloud c1">☁️</div>
+<div class="cloud c2">☁️</div>
+<div class="cloud c3">☁️</div>
+
+<div class="tree t1">🌳</div>
+<div class="tree t2">🌳</div>
+
+<div class="ground"></div>
+
+<button class="back">🏠 Vào phòng</button>
+
+</div>
+
+</div>
+
+<script>
+
+const room = document.getElementById("room");
+const outside = document.getElementById("outside");
+const bulb = document.getElementById("bulb");
+const light = document.getElementById("light");
+const ghost = document.getElementById("ghost");
+
+const sw = document.getElementById("switch");
+const door = document.getElementById("door");
+const back = document.querySelector(".back");
+
+let ghostTimeout; // Biến lưu thời gian chờ của ma
+
+/* ===== BẬT / TẮT ĐÈN ===== */
+
+sw.onclick = function(){
+    // Xóa bỏ các class hiệu ứng cũ để có thể kích hoạt lại vào lần sau
+    bulb.classList.remove("flicker-out");
+    light.classList.remove("flicker-out", "light-flicker-out");
+    clearTimeout(ghostTimeout);
+
+    if(!room.classList.contains("dark")){
+        // --- HÀNH ĐỘNG TẮT ĐÈN ---
+        // 1. Chạy hiệu ứng chớp tắt trên bóng đèn và quầng sáng
+        bulb.classList.add("flicker-out");
+        light.classList.add("light-flicker-out");
+
+        // 2. Chờ hiệu ứng chớp kết thúc (400ms) rồi mới tối hẳn
+        setTimeout(() => {
+            room.classList.add("dark");
+            outside.classList.add("night");
+
+            // 3. Sau khi phòng tối được 1.5 giây (1500ms), ma mới bắt đầu xuất hiện
+            ghostTimeout = setTimeout(() => {
+                if(room.classList.contains("dark")) {
+                    ghost.classList.add("show");
+                }
+            }, 1500);
+
+        }, 400);
+
+    } else {
+        // --- HÀNH ĐỘNG BẬT ĐÈN ---
+        room.classList.remove("dark");
+        outside.classList.remove("night");
+        ghost.classList.remove("show");
+    }
+};
+
+
+/* ===== RA NGOÀI ===== */
+
+door.onclick = function(){
+    room.style.display = "none";
+    outside.style.display = "block";
+};
+
+
+/* ===== QUAY LẠI PHÒNG ===== */
+
+back.onclick = function(){
+    outside.style.display = "none";
+    room.style.display = "block";
+};
+
+</script>
+
+</body>
+</html>
